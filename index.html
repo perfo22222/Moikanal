@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6750A4">
+<title>Мой канал</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --primary:#6750A4; --on-primary:#FFFFFF;
+  --primary-container:#EADDFF; --on-primary-container:#21005D;
+  --secondary-container:#E8DEF8;
+  --surface:#FEF7FF; --surface-low:#F7F2FA; --surface-container:#F3EDF7;
+  --surface-high:#ECE6F0; --surface-highest:#E6E0E9;
+  --on-surface:#1D1B20; --on-surface-variant:#49454F;
+  --outline:#79747E; --outline-variant:#CAC4D0;
+  --error:#B3261E; --error-container:#F9DEDC; --on-error-container:#410E0B;
+  --scrim:rgba(0,0,0,.32);
+  --shape-s:8px; --shape-m:12px; --shape-l:16px; --shape-xl:28px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --primary:#D0BCFF; --on-primary:#381E72;
+    --primary-container:#4F378B; --on-primary-container:#EADDFF;
+    --secondary-container:#4A4458;
+    --surface:#141218; --surface-low:#1D1B20; --surface-container:#211F26;
+    --surface-high:#2B2930; --surface-highest:#36343B;
+    --on-surface:#E6E1E5; --on-surface-variant:#CAC4D0;
+    --outline:#938F99; --outline-variant:#49454F;
+    --error:#F2B8B5; --error-container:#8C1D18; --on-error-container:#F9DEDC;
+    --scrim:rgba(0,0,0,.55);
+  }
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--surface)}
+body{font-family:Roboto,-apple-system,"Segoe UI",sans-serif;color:var(--on-surface);min-height:100vh;padding-bottom:calc(88px + env(safe-area-inset-bottom));line-height:1.4}
+
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;height:64px;padding:0 16px;background:var(--surface)}
+.logo{font-size:22px;font-weight:500;color:var(--on-surface)}
+.bell{position:relative;width:48px;height:48px;border-radius:50%;border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--on-surface-variant);display:grid;place-items:center}
+.bell:active{background:var(--surface-high)}
+.badge{position:absolute;top:4px;right:2px;background:var(--error);color:var(--on-primary);font-size:11px;font-weight:600;border-radius:10px;padding:1px 6px;display:none;min-width:18px;text-align:center}
+
+.btn{border:0;border-radius:20px;height:40px;padding:0 24px;font:500 14px Roboto,sans-serif;letter-spacing:.1px;color:var(--on-primary);background:var(--primary);cursor:pointer;transition:box-shadow .2s,opacity .2s;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 1px 2px rgba(0,0,0,.2);font-family:inherit}
+.btn:active{box-shadow:none}
+.btn:disabled{opacity:.38;cursor:default}
+.btn.ghost{background:transparent;color:var(--primary);box-shadow:none;border:1px solid var(--outline)}
+.btn.tonal{background:var(--secondary-container);color:var(--on-surface)}
+.btn.danger{background:var(--error-container);color:var(--on-error-container);box-shadow:none}
+.btn.live{background:var(--error);color:#fff;height:30px;padding:0 14px;font-size:12px;letter-spacing:.5px;flex-shrink:0}
+
+.screen{display:none;padding:16px 16px 24px;max-width:1280px;margin:0 auto}
+.screen.active{display:block}
+.screen h2{font-size:24px;font-weight:400;margin:4px 4px 16px;color:var(--on-surface)}
+.sect{font-size:14px;font-weight:500;margin:0 4px 12px;color:var(--on-surface-variant);letter-spacing:.1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px}
+
+/* Поиск */
+.searchBox{position:relative;margin:0 0 16px}
+.searchBox input{padding-left:48px;border-radius:28px;background:var(--surface-container);border:0;margin-bottom:0}
+.searchBox input:focus{border:2px solid var(--primary);padding-left:47px}
+.searchBox .ico{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--on-surface-variant);pointer-events:none}
+.searchHint{color:var(--on-surface-variant);font-size:13px;margin:0 4px 12px}
+
+/* Карточка видео */
+.card{background:var(--surface-low);border-radius:var(--shape-l);overflow:hidden;cursor:pointer;transition:box-shadow .2s,transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.card:hover{box-shadow:0 4px 10px rgba(0,0,0,.16)}
+.card:active{transform:scale(.99)}
+.card.live{box-shadow:0 0 0 2px var(--error)}
+.thumb{aspect-ratio:16/9;display:grid;place-items:center;font-size:36px;color:#fff;background:linear-gradient(135deg,hsl(var(--h),55%,45%),hsl(calc(var(--h) + 50),55%,35%))}
+.card.live .thumb{background:linear-gradient(135deg,#B3261E,#5C0C08);font-size:20px;font-weight:500;letter-spacing:2px}
+.info{padding:12px 16px 16px}
+.info h3{font-size:16px;font-weight:500;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info small{color:var(--on-surface-variant);font-size:13px}
+.empty{grid-column:1/-1;text-align:center;color:var(--on-surface-variant);padding:56px 16px;font-size:15px}
+.skeleton{height:220px;border-radius:var(--shape-l);background:linear-gradient(90deg,var(--surface-container),var(--surface-high),var(--surface-container));background-size:200%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* Панели настроек */
+.panel{background:var(--surface-container);border-radius:var(--shape-xl);padding:20px;margin-bottom:16px}
+.panel h3{font-size:16px;font-weight:500;margin-bottom:4px;color:var(--on-surface)}
+.panel small{color:var(--on-surface-variant);font-size:13px;display:block}
+.row{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--outline-variant);gap:10px;font-size:15px}
+.row:last-child{border-bottom:0}
+.row span{color:var(--on-surface-variant)}
+.dev{padding:12px 0;border-bottom:1px solid var(--outline-variant)}
+.dev:last-child{border-bottom:0}
+.dev b{display:block;font-size:15px;font-weight:500}
+.dev small{color:var(--on-surface-variant);font-size:13px;display:block;margin-top:3px}
+.dev .actions{margin:10px 0 0}
+.tag{display:inline-block;font-size:11px;font-weight:500;color:var(--on-surface);background:var(--secondary-container);border-radius:8px;padding:2px 8px;margin-left:6px;vertical-align:middle}
+
+/* Аккаунты */
+.acc{display:flex;align-items:center;gap:12px;padding:12px;border-radius:var(--shape-l);margin-bottom:8px;background:var(--surface-high);cursor:pointer;border:2px solid transparent}
+.acc.on{border-color:var(--primary);background:var(--primary-container)}
+.acc .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--on-primary);font-weight:500;background:var(--primary);flex-shrink:0}
+.acc .t{flex:1;min-width:0}
+.acc .t b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc .t small{color:var(--on-surface-variant);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.acc .rm{background:none;border:0;color:var(--on-surface-variant);font-size:22px;cursor:pointer;padding:4px 8px;border-radius:50%}
+
+/* Уведомления */
+.noti{padding:14px 16px;border-radius:var(--shape-l);margin-bottom:8px;background:var(--surface-container)}
+.noti.unread{background:var(--primary-container);color:var(--on-primary-container)}
+.noti small{color:var(--on-surface-variant);display:block;margin-top:6px;font-size:12px}
+.noti.unread small{color:var(--on-primary-container);opacity:.8}
+
+/* Каналы: список и поиск */
+.chan{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:var(--shape-l);margin-bottom:8px;background:var(--surface-container);cursor:pointer}
+.chan:active{background:var(--surface-high)}
+.avw{position:relative;flex-shrink:0}
+.chan .av,.chanHead .av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--on-primary);font-weight:500;background:var(--primary);flex-shrink:0}
+.liveDot{position:absolute;right:-1px;bottom:-1px;width:14px;height:14px;border-radius:50%;background:var(--error);border:2px solid var(--surface-container);animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(179,38,30,.6)}70%{box-shadow:0 0 0 7px rgba(179,38,30,0)}100%{box-shadow:0 0 0 0 rgba(179,38,30,0)}}
+.chan .t{flex:1;min-width:0}
+.chan .t b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chan .t small{color:var(--on-surface-variant);font-size:13px}
+.chanHead{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.chanHead .av{width:72px;height:72px;font-weight:500;font-size:28px}
+.chanHead .t{flex:1;min-width:0}
+.chanHead .t h2{font-size:22px;font-weight:400;margin-bottom:4px}
+.chanHead .t small{color:var(--on-surface-variant);font-size:14px}
+.liveNote{display:inline-flex;align-items:center;gap:6px;color:var(--error);font-size:13px;font-weight:500;margin-top:4px}
+.liveNote::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--error)}
+
+/* Нижняя навигация */
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;display:flex;justify-content:space-around;align-items:center;height:80px;background:var(--surface-container);padding:0 8px calc(env(safe-area-inset-bottom));box-shadow:0 -1px 0 var(--outline-variant)}
+nav button{background:none;border:0;color:var(--on-surface-variant);font-size:12px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;flex:1;height:64px;justify-content:center;font-family:inherit}
+nav button .ic{width:64px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:20px;transition:background .2s}
+nav button.on{color:var(--on-surface)}
+nav button.on .ic{background:var(--secondary-container);color:var(--on-surface)}
+nav button.plus{flex:0 0 auto;margin:0 4px}
+nav button.plus .ic{width:56px;height:56px;border-radius:16px;font-size:28px;color:var(--on-primary-container);background:var(--primary-container);box-shadow:0 2px 6px rgba(0,0,0,.2)}
+nav button.plus span:last-child{display:none}
+
+/* Модальные окна */
+.modal{position:fixed;inset:0;background:var(--scrim);display:none;align-items:flex-end;justify-content:center;z-index:50}
+.modal.open{display:flex}
+.sheet{background:var(--surface-container);border-radius:var(--shape-xl) var(--shape-xl) 0 0;width:min(680px,100%);overflow:hidden;animation:up .28s cubic-bezier(.2,0,0,1);max-height:94vh;overflow-y:auto}
+@media(min-width:700px){.modal{align-items:center}.sheet{border-radius:var(--shape-xl)}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.head{display:flex;justify-content:space-between;align-items:center;padding:20px 20px 12px}
+.head b{font-size:22px;font-weight:400;color:var(--on-surface)}
+.x{background:none;border:0;color:var(--on-surface-variant);font-size:24px;cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center}
+.x:active{background:var(--surface-high)}
+.body{padding:8px 20px 20px}
+.meta{color:var(--on-surface-variant);font-size:14px;margin-top:6px}
+.actions{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.like.on{background:var(--primary-container);color:var(--on-primary-container)}
+
+.opt{display:flex;align-items:center;gap:16px;width:100%;padding:16px;margin-bottom:8px;background:var(--surface-high);border:0;border-radius:var(--shape-l);color:var(--on-surface);font-size:16px;cursor:pointer;text-align:left;font-family:inherit}
+.opt:active{background:var(--surface-highest)}
+.opt .i{font-size:26px}
+.opt small{display:block;color:var(--on-surface-variant);font-size:13px;margin-top:2px}
+
+.tabs{display:flex;background:var(--surface-high);border-radius:20px;padding:4px;margin-bottom:16px}
+.tabs button{flex:1;background:none;border:0;color:var(--on-surface-variant);padding:8px;border-radius:16px;font:500 14px Roboto,sans-serif;cursor:pointer;font-family:inherit}
+.tabs button.on{background:var(--secondary-container);color:var(--on-surface)}
+
+.field{width:100%;background:transparent;border:1px solid var(--outline);border-radius:var(--shape-s);padding:14px 16px;color:var(--on-surface);font-size:16px;outline:none;margin-bottom:12px;font-family:inherit}
+.field:focus{border:2px solid var(--primary);padding:13px 15px}
+.field::placeholder{color:var(--on-surface-variant)}
+select.field{appearance:auto;background:var(--surface-container)}
+input[type=file]{display:none}
+
+.drop{border:1px dashed var(--outline);border-radius:var(--shape-l);padding:28px 16px;text-align:center;color:var(--on-surface-variant);cursor:pointer;margin-bottom:12px;background:var(--surface-low)}
+.drop:hover{border-color:var(--primary);color:var(--on-surface)}
+.drop .icon{font-size:34px;margin-bottom:6px}
+#fname{color:var(--on-surface);margin-top:8px;word-break:break-all;font-size:14px}
+
+.bar{height:4px;background:var(--surface-highest);border-radius:4px;overflow:hidden;margin-top:14px;display:none}
+.bar i{display:block;height:100%;width:40%;background:var(--primary);animation:slide 1.2s infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+.msg{font-size:13px;color:var(--on-surface-variant);margin-top:10px;min-height:16px}
+
+.comment{padding:10px 0;border-bottom:1px solid var(--outline-variant)}
+.comment b{font-size:14px;font-weight:500}
+.comment p{margin-top:2px;font-size:15px;word-break:break-word}
+.chatList{max-height:200px;overflow-y:auto;border-radius:var(--shape-m);padding:4px 12px;background:var(--surface-low)}
+.chatIn{display:flex;gap:8px;margin-top:10px;align-items:center}
+.chatIn .btn{height:56px;width:56px;padding:0;border-radius:var(--shape-l);flex-shrink:0;font-size:18px}
+
+.liveWrap{position:relative;background:#000}
+.liveWrap video{width:100%;display:block;max-height:60vh;background:#000}
+.blackout{position:absolute;inset:0;background:#000;display:none;align-items:center;justify-content:center;color:#CAC4D0;font-size:15px;cursor:pointer;text-align:center;padding:16px}
+.switchRow{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--outline-variant);font-size:16px;cursor:pointer}
+.switchRow input{width:22px;height:22px;accent-color:var(--primary)}
+
+.toast{position:fixed;bottom:100px;left:50%;transform:translate(-50%,20px);background:var(--on-surface);color:var(--surface);padding:14px 18px;border-radius:var(--shape-s);opacity:0;transition:.3s;pointer-events:none;z-index:70;max-width:90%;text-align:center;font-size:14px;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Мой канал</div>
+  <button class="bell" id="bell" aria-label="Уведомления">🔔<span class="badge" id="badge"></span></button>
+</header>
+
+<section class="screen active" id="s-home">
+  <div class="searchBox">
+    <span class="ico">🔍</span>
+    <input class="field" id="chSearch" placeholder="Искать каналы" autocomplete="off" maxlength="40">
+  </div>
+  <div id="searchRes" style="display:none"></div>
+  <div id="homeMain">
+    <h2>Главная</h2>
+    <div id="liveList"></div>
+    <div class="grid" id="list"><div class="skeleton"></div><div class="skeleton"></div></div>
+  </div>
+</section>
+
+<section class="screen" id="s-mine">
+  <h2 id="mineTitle">Мой канал</h2>
+  <div class="grid" id="mineList"></div>
+</section>
+
+<section class="screen" id="s-channel"><div id="chanPage"></div></section>
+
+<section class="screen" id="s-notifs">
+  <h2>Уведомления</h2>
+  <div id="notifList"></div>
+</section>
+
+<section class="screen" id="s-subs">
+  <h2>Подписки</h2>
+  <div id="subsList"></div>
+</section>
+
+<section class="screen" id="s-admin">
+  <h2>Панель разработчика</h2>
+  <div id="adminList"></div>
+</section>
+
+<section class="screen" id="s-settings">
+  <h2>Настройки</h2>
+
+  <div class="panel">
+    <h3>Аккаунты</h3>
+    <small>До 3 аккаунтов на этом устройстве. Нажми на аккаунт, чтобы переключиться.</small>
+    <div style="margin-top:14px" id="accList"></div>
+    <button class="btn" id="addAcc" style="width:100%">+ Войти или создать аккаунт</button>
+  </div>
+
+  <div class="panel" id="profile" style="display:none">
+    <h3>Профиль</h3>
+    <small>Логин: <b id="pLogin" style="color:var(--on-surface)"></b></small>
+    <div style="margin-top:12px">
+      <input class="field" type="text" id="chName" placeholder="Название канала" maxlength="30">
+      <button class="btn" id="saveName" style="width:100%">Сохранить название</button>
+    </div>
+  </div>
+
+  <div class="panel" id="subsPanel" style="display:none">
+    <h3>Подписки</h3>
+    <small>Каналы, на которые ты подписан</small>
+    <div style="margin-top:12px">
+      <button class="btn ghost" id="openSubs" style="width:100%">Открыть список подписок</button>
+    </div>
+  </div>
+
+  <div class="panel" id="adminEntry" style="display:none">
+    <h3>Панель разработчика</h3>
+    <small>Мут, бан и удаление аккаунтов</small>
+    <div style="margin-top:12px">
+      <button class="btn ghost" id="openAdmin" style="width:100%">Открыть панель</button>
+    </div>
+  </div>
+
+  <div class="panel" id="secPanel" style="display:none">
+    <h3>Смена пароля</h3>
+    <small>Минимум 6 символов</small>
+    <div style="margin-top:12px">
+      <input class="field" type="password" id="newPass" placeholder="Новый пароль" autocomplete="new-password">
+      <button class="btn" id="pwBtn" style="width:100%">Изменить пароль</button>
+    </div>
+  </div>
+
+  <div class="panel" id="devPanel" style="display:none">
+    <h3>Устройства</h3>
+    <small>С каких устройств заходили в аккаунт. Если узнаёшь не все, смени пароль и выйди со всех других устройств.</small>
+    <div style="margin-top:12px" id="devList"></div>
+    <button class="btn danger" id="logoutOthers" style="width:100%;margin-top:14px">Выйти со всех других устройств</button>
+  </div>
+
+  <div class="panel">
+    <div class="row"><span>Версия приложения</span><b>0.9.0</b></div>
+    <div class="row"><span>Сборка</span><b>beta</b></div>
+    <div class="row"><span>Дизайн</span><b>Material You 3</b></div>
+  </div>
+</section>
+
+<nav>
+  <button data-tab="home" class="on"><span class="ic">🏠</span><span>Главная</span></button>
+  <button data-tab="mine"><span class="ic">📺</span><span>Мой канал</span></button>
+  <button data-tab="plus" class="plus"><span class="ic">+</span><span>+</span></button>
+  <button data-tab="settings"><span class="ic">⚙️</span><span>Настройки</span></button>
+</nav>
+
+<video id="gvid" playsinline style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none"></video>
+
+<div class="modal" id="chooser">
+  <div class="sheet">
+    <div class="head"><b>Что создать?</b><button class="x" data-close="chooser">×</button></div>
+    <div class="body">
+      <button class="opt" id="optVideo"><span class="i">🎬</span><div>Видео из галереи<small>Загрузить на канал</small></div></button>
+      <button class="opt" id="optLive"><span class="i">🔴</span><div>Эфир<small>С камеры или из видео из галереи</small></div></button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="liveStart">
+  <div class="sheet">
+    <div class="head"><b>Новый эфир</b><button class="x" data-close="liveStart">×</button></div>
+    <div class="body">
+      <input class="field" id="lvTitleIn" placeholder="Название эфира" maxlength="60">
+      <select class="field" id="lvSrc">
+        <option value="cam">Камера и микрофон</option>
+        <option value="video">Видео из галереи</option>
+      </select>
+      <div id="lvCamRow">
+        <label class="switchRow">Камера <input type="checkbox" id="lvCam" checked></label>
+        <label class="switchRow">Микрофон <input type="checkbox" id="lvMic" checked></label>
+      </div>
+      <div id="lvFileRow" style="display:none">
+        <div class="drop" id="lvDrop">
+          <div class="icon">🎬</div>
+          <div>Нажми, чтобы выбрать видео</div>
+          <div id="lvFname"></div>
+        </div>
+        <input type="file" id="lvFile" accept="video/*">
+      </div>
+      <p class="meta" style="margin:10px 0 16px">Во время эфира можно переключать камеру и видео, а также выключать микрофон.</p>
+      <button class="btn" id="lvGo" style="width:100%">Начать эфир</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="liveHost">
+  <div class="sheet">
+    <div class="head"><b>🔴 Твой эфир</b></div>
+    <div class="liveWrap" style="aspect-ratio:16/9"><video id="hostVid" autoplay playsinline muted></video></div>
+    <div class="body">
+      <h3 id="lvHostTitle" style="font-size:18px;font-weight:500"></h3>
+      <div class="actions">
+        <button class="btn tonal" id="hCam" style="flex:1">📷 Камера</button>
+        <button class="btn tonal" id="hVid" style="flex:1">🎬 Видео</button>
+        <button class="btn tonal" id="hMic" style="flex:1">🎙 Микрофон</button>
+        <button class="btn tonal" id="hPause" style="flex:1;display:none">⏯ Пауза</button>
+      </div>
+      <input type="file" id="hostFile" accept="video/*">
+      <button class="btn danger" id="endLive" style="width:100%">Завершить эфир</button>
+      <h3 style="font-size:16px;font-weight:500;margin:16px 0 8px">Чат эфира</h3>
+      <div class="chatList" id="hostChat"></div>
+      <div class="chatIn">
+        <input class="field" id="hostChatIn" placeholder="Ответить зрителям" maxlength="200" style="margin-bottom:0">
+        <button class="btn" id="hostChatSend">→</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="liveView">
+  <div class="sheet">
+    <div class="head"><b id="lvName">Эфир</b><button class="x" data-close="liveView">×</button></div>
+    <div class="liveWrap" style="aspect-ratio:16/9">
+      <video id="lvRemote" autoplay playsinline></video>
+      <div class="blackout" id="lvEnded"><span>Трансляция приостановлена</span></div>
+    </div>
+    <div class="body">
+      <h3 id="lvTitle" style="font-size:18px;font-weight:500"></h3>
+      <div class="meta">Прямой эфир</div>
+      <h3 style="font-size:16px;font-weight:500;margin:16px 0 8px">Чат эфира</h3>
+      <div class="chatList" id="viewChat"></div>
+      <div class="chatIn">
+        <input class="field" id="viewChatIn" placeholder="Напиши в чат" maxlength="200" style="margin-bottom:0">
+        <button class="btn" id="viewChatSend">→</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="uploader">
+  <div class="sheet">
+    <div class="head"><b>Новое видео</b><button class="x" data-close="uploader">×</button></div>
+    <div class="body">
+      <input class="field" type="text" id="title" placeholder="Название видео">
+      <div class="drop" id="drop">
+        <div class="icon">🎬</div>
+        <div>Нажми, чтобы выбрать видео</div>
+        <div id="fname"></div>
+      </div>
+      <input type="file" id="file" accept="video/*">
+      <button class="btn" id="upload" style="width:100%">Опубликовать</button>
+      <div class="bar" id="bar"><i></i></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="authModal">
+  <div class="sheet">
+    <div class="head"><b>Аккаунт</b><button class="x" data-close="authModal">×</button></div>
+    <div class="body">
+      <div class="tabs" id="authTabs">
+        <button data-m="login" class="on">Войти</button>
+        <button data-m="signup">Создать</button>
+      </div>
+      <input class="field" type="text" id="aLogin" placeholder="Логин (латиница, цифры, _)" maxlength="20" autocomplete="username" autocapitalize="none">
+      <input class="field" type="text" id="aChannel" placeholder="Название канала" maxlength="30" style="display:none">
+      <input class="field" type="password" id="aPass" placeholder="Пароль (минимум 6 символов)" autocomplete="current-password">
+      <button class="btn" id="aSubmit" style="width:100%">Войти</button>
+      <div class="msg" id="aMsg"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="player">
+  <div class="sheet">
+    <div class="liveWrap">
+      <video id="vid" controls playsinline></video>
+      <div class="blackout" id="vidEnd"><span>Нажми, чтобы посмотреть снова</span></div>
+    </div>
+    <div class="body">
+      <h2 id="pTitle" style="font-size:20px;font-weight:500"></h2>
+      <div class="meta" id="pMeta"></div>
+      <div class="actions">
+        <button class="btn tonal like" id="likeBtn">🤍 0</button>
+        <button class="btn ghost" id="pChannel">Канал</button>
+      </div>
+      <h3 style="font-size:16px;font-weight:500;margin-bottom:10px">Комментарии</h3>
+      <div class="chatIn" style="margin-top:0">
+        <input class="field" id="cText" placeholder="Напиши комментарий" maxlength="300" style="margin-bottom:0">
+        <button class="btn" id="cSend">→</button>
+      </div>
+      <div id="comments" style="margin-top:10px"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const SUPA_URL = 'https://eacoipgtvjkjcwzgcxcs.supabase.co';
+  const SUPA_KEY = 'sb_publishable_PabVwLHyc7hwtUFDeYMXFA_fQqXGZi9';
+  const FAKE_DOMAIN = 'mychannel.app';
+  const MAX_ACCOUNTS = 3;
+  const SLOTS = ['a0', 'a1', 'a2'];
+  const ICE = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const hue = s => [...String(s)].reduce((h, c) => h + c.charCodeAt(0), 0) % 360;
+  const fmtDate = d => new Date(d).toLocaleDateString('ru-RU');
+  const fmtDT = d => new Date(d).toLocaleString('ru-RU');
+
+  const clients = {};
+  function clientFor(slot) {
+    if (!clients[slot]) {
+      clients[slot] = supabase.createClient(SUPA_URL, SUPA_KEY, {
+        auth: { storageKey: 'sb_' + slot, persistSession: true, autoRefreshToken: true }
+      });
+    }
+    return clients[slot];
+  }
+
+  let accounts = JSON.parse(localStorage.getItem('accounts') || '[]');
+  let activeSlot = localStorage.getItem('activeSlot') || null;
+  let me = null;
+  let allVideos = [];
+  let currentVideo = null;
+  let notifClient = null, notifChannel = null;
+  let authMode = 'login';
+  let liveState = null;
+  let viewer = null;
+  let chatSub = null;
+  let gobjUrl = null;
+
+  const gvid = $('gvid');
+  const db = () => clientFor(activeSlot && accounts.some(a => a.slot === activeSlot) ? activeSlot : 'guest');
+  const saveAccounts = () => localStorage.setItem('accounts', JSON.stringify(accounts));
+  const isDev = () => !!me && me.role === 'developer';
+
+  const toEmail = login => login.includes('@') ? login : login.toLowerCase() + '@' + FAKE_DOMAIN;
+  const loginOf = email => email.endsWith('@' + FAKE_DOMAIN) ? email.slice(0, -(FAKE_DOMAIN.length + 1)) : email;
+
+  function getDeviceId() {
+    let id = localStorage.getItem('device_id');
+    if (!id) { id = crypto.randomUUID(); localStorage.setItem('device_id', id); }
+    return id;
+  }
+  function deviceName() {
+    const ua = navigator.userAgent;
+    const os = /iPhone|iPad/.test(ua) ? 'iPhone/iPad' : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'Mac' : /Linux/.test(ua) ? 'Linux' : 'Устройство';
+    const br = /Edg/.test(ua) ? 'Edge' : /Chrome/.test(ua) ? 'Chrome' : /Safari/.test(ua) ? 'Safari' : /Firefox/.test(ua) ? 'Firefox' : 'Браузер';
+    return os + ' · ' + br;
+  }
+
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  function showTab(name) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('on'));
+    $('s-' + name).classList.add('active');
+    document.querySelector(`nav [data-tab="${name}"]`)?.classList.add('on');
+    if (name === 'home') loadLives();
+    if (name === 'mine') renderMine();
+    if (name === 'notifs') openNotifs();
+    if (name === 'subs') renderSubs();
+    if (name === 'admin') loadAdmin();
+    if (name === 'settings') renderDevices();
+  }
+
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+    if (b.dataset.tab === 'plus') return $('chooser').classList.add('open');
+    showTab(b.dataset.tab);
+  });
+  $('bell').onclick = () => showTab('notifs');
+  $('openSubs').onclick = () => showTab('subs');
+  $('openAdmin').onclick = () => showTab('admin');
+
+  function closeModal(id) {
+    if (id === 'liveHost') return;
+    if (id === 'player') {
+      $('vid').pause();
+      $('vid').removeAttribute('src');
+      $('vid').load();
+      $('vidEnd').style.display = 'none';
+    }
+    if (id === 'liveView') closeViewer();
+    $(id).classList.remove('open');
+  }
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => closeModal(b.dataset.close));
+  document.querySelectorAll('.modal').forEach(m => m.onclick = e => { if (e.target === m) closeModal(m.id); });
+
+  async function loadMe() {
+    me = null;
+    if (!activeSlot) return;
+    const { data } = await db().auth.getUser();
+    if (data?.user) {
+      me = {
+        id: data.user.id,
+        email: data.user.email,
+        login: loginOf(data.user.email),
+        role: data.user.app_metadata?.role || '',
+        channel: data.user.user_metadata?.channel || 'Мой канал'
+      };
+      const acc = accounts.find(a => a.slot === activeSlot);
+      if (acc) { acc.channel = me.channel; saveAccounts(); }
+    }
+  }
+
+  async function touchDevice() {
+    if (!me) return;
+    await db().from('devices').upsert({
+      user_id: me.id,
+      device_id: getDeviceId(),
+      device_name: deviceName(),
+      last_seen: new Date().toISOString()
+    }, { onConflict: 'user_id,device_id' });
+  }
+
+  async function renderDevices() {
+    const has = !!me;
+    $('devPanel').style.display = has ? 'block' : 'none';
+    $('secPanel').style.display = has ? 'block' : 'none';
+    $('subsPanel').style.display = has ? 'block' : 'none';
+    $('adminEntry').style.display = isDev() ? 'block' : 'none';
+    if (!has) return;
+    const { data } = await db().from('devices').select('*').eq('user_id', me.id).order('last_seen', { ascending: false });
+    const cur = getDeviceId();
+    $('devList').innerHTML = (data && data.length)
+      ? data.map(d => `
+          <div class="dev">
+            <b>${esc(d.device_name || 'Устройство')}${d.device_id === cur ? '<span class="tag">это устройство</span>' : ''}</b>
+            <small>Вход: ${fmtDT(d.first_seen)}</small>
+            <small>Активность: ${fmtDT(d.last_seen)}</small>
+          </div>`).join('')
+      : '<div style="color:var(--on-surface-variant)">Пока пусто</div>';
+  }
+
+  $('logoutOthers').onclick = async () => {
+    if (!me) return;
+    if (!confirm('Выйти на всех других устройствах?')) return;
+    const c = db();
+    await c.from('devices').delete().eq('user_id', me.id).neq('device_id', getDeviceId());
+    const { error } = await c.auth.signOut({ scope: 'others' });
+    if (error) return toast('Ошибка: ' + error.message);
+    toast('Все другие устройства вышли ✅');
+    renderDevices();
+  };
+
+  $('pwBtn').onclick = async () => {
+    const p = $('newPass').value;
+    if (p.length < 6) return toast('Пароль минимум 6 символов');
+    const { error } = await db().auth.updateUser({ password: p });
+    if (error) return toast('Ошибка: ' + error.message);
+    $('newPass').value = '';
+    toast('Пароль изменён ✅');
+  };
+
+  async function setActive(slot) {
+    activeSlot = slot;
+    localStorage.setItem('activeSlot', slot || '');
+    await loadMe();
+    await touchDevice();
+    subscribeNotifs();
+    await loadVideos();
+    await loadLives();
+    renderAccounts();
+    updateProfileUI();
+    refreshBadge();
+    renderDevices();
+  }
+
+  function renderAccounts() {
+    $('accList').innerHTML = accounts.length ? accounts.map(a => `
+      <div class="acc ${a.slot === activeSlot ? 'on' : ''}" data-slot="${a.slot}">
+        <div class="av">${esc((a.channel || '?')[0].toUpperCase())}</div>
+        <div class="t">
+          <b>${esc(a.channel)}</b>
+          <small>${esc(loginOf(a.email))}${a.slot === activeSlot ? ' · в приложении' : ''}</small>
+        </div>
+        <button class="rm" data-rm="${a.slot}" title="Убрать с устройства">×</button>
+      </div>`).join('')
+      : '<div style="color:var(--on-surface-variant);padding:10px 0">Аккаунтов нет. Войди или создай новый.</div>';
+
+    $('accList').querySelectorAll('.acc').forEach(el => el.onclick = e => {
+      if (e.target.dataset.rm) return;
+      if (el.dataset.slot !== activeSlot) setActive(el.dataset.slot);
+    });
+    $('accList').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => removeAccount(b.dataset.rm));
+
+    const full = accounts.length >= MAX_ACCOUNTS;
+    $('addAcc').disabled = full;
+    $('addAcc').textContent = full ? 'Лимит: 3 аккаунта' : '+ Войти или создать аккаунт';
+  }
+
+  function updateProfileUI() {
+    $('profile').style.display = me ? 'block' : 'none';
+    if (me) {
+      $('chName').value = me.channel;
+      $('pLogin').textContent = me.login;
+    }
+    $('adminEntry').style.display = isDev() ? 'block' : 'none';
+    $('mineTitle').textContent = me ? me.channel : 'Мой канал';
+  }
+
+  function openAuth() {
+    if (accounts.length >= MAX_ACCOUNTS) return toast('Можно добавить не больше 3 аккаунтов');
+    setAuthMode('login');
+    $('aMsg').textContent = '';
+    $('aLogin').value = '';
+    $('aPass').value = '';
+    $('authModal').classList.add('open');
+  }
+
+  function setAuthMode(m) {
+    authMode = m;
+    document.querySelectorAll('#authTabs button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+    $('aChannel').style.display = m === 'signup' ? 'block' : 'none';
+    $('aSubmit').textContent = m === 'signup' ? 'Создать аккаунт' : 'Войти';
+    $('aPass').autocomplete = m === 'signup' ? 'new-password' : 'current-password';
+  }
+  document.querySelectorAll('#authTabs button').forEach(b => b.onclick = () => setAuthMode(b.dataset.m));
+  $('addAcc').onclick = openAuth;
+
+  $('aSubmit').onclick = async () => {
+    const login = $('aLogin').value.trim();
+    const pass = $('aPass').value;
+    const channel = $('aChannel').value.trim();
+    const msg = $('aMsg');
+
+    if (authMode === 'signup' && !/^[a-zA-Z0-9_]{3,20}$/.test(login))
+      return msg.textContent = 'Логин: 3–20 символов, латиница, цифры и _';
+    if (!login) return msg.textContent = 'Введи логин';
+    if (pass.length < 6) return msg.textContent = 'Пароль минимум 6 символов';
+    if (authMode === 'signup' && !channel) return msg.textContent = 'Введи название канала';
+
+    const email = toEmail(login);
+    if (accounts.some(a => a.email === email)) return msg.textContent = 'Этот аккаунт уже добавлен на устройство';
+
+    const slot = SLOTS.find(s => !accounts.some(a => a.slot === s));
+    if (!slot) return msg.textContent = 'Лимит: 3 аккаунта';
+
+    const c = clientFor(slot);
+    $('aSubmit').disabled = true;
+    msg.textContent = 'Подожди...';
+
+    const res = authMode === 'signup'
+      ? await c.auth.signUp({ email, password: pass, options: { data: { channel } } })
+      : await c.auth.signInWithPassword({ email, password: pass });
+
+    $('aSubmit').disabled = false;
+
+    if (res.error) {
+      msg.textContent = authMode === 'login' && /invalid/i.test(res.error.message)
+        ? 'Неверный логин или пароль' : res.error.message;
+      return;
+    }
+    if (!res.data.session) return msg.textContent = 'Нужно подтвердить почту. Отключи Confirm email в Supabase';
+
+    const ch = res.data.user.user_metadata?.channel || channel || 'Мой канал';
+    accounts.push({ slot, email, channel: ch });
+    saveAccounts();
+    closeModal('authModal');
+    toast('Вошёл как ' + login);
+    setActive(slot);
+  };
+
+  async function removeAccount(slot) {
+    await clientFor(slot).auth.signOut();
+    accounts = accounts.filter(a => a.slot !== slot);
+    saveAccounts();
+    if (activeSlot === slot) {
+      await setActive(accounts[0]?.slot || null);
+    } else {
+      renderAccounts();
+    }
+    toast('Аккаунт убран с устройства');
+  }
+
+  $('saveName').onclick = async () => {
+    const name = $('chName').value.trim();
+    if (!name) return toast('Введи название канала');
+    const { error } = await db().auth.updateUser({ data: { channel: name } });
+    if (error) return toast('Ошибка: ' + error.message);
+    me.channel = name;
+    const acc = accounts.find(a => a.slot === activeSlot);
+    if (acc) { acc.channel = name; saveAccounts(); }
+    renderAccounts();
+    updateProfileUI();
+    toast('Сохранено ✅');
+    showTab('mine');
+  };
+
+  function cardHTML(v) {
+    return `
+      <div class="card">
+        <div class="thumb" style="--h:${hue(v.title)}">▶</div>
+        <div class="info">
+          <h3>${esc(v.title)}</h3>
+          <small>${esc(v.channel || 'Аноним')} · ${fmtDate(v.created_at)}</small>
+        </div>
+      </div>`;
+  }
+
+  function bindCards(container, list) {
+    container.querySelectorAll('.card').forEach((el, i) => el.onclick = () => openPlayer(list[i]));
+  }
+
+  async function loadVideos() {
+    const { data, error } = await db().from('videos').select('*').order('created_at', { ascending: false });
+    if (error) { $('list').innerHTML = `<div class="empty">Ошибка: ${esc(error.message)}</div>`; return; }
+    allVideos = data;
+    $('list').innerHTML = data.length
+      ? data.map(cardHTML).join('')
+      : '<div class="empty">Пока пусто. Нажми + и загрузи первое видео 🎬</div>';
+    bindCards($('list'), data);
+    if ($('s-mine').classList.contains('active')) renderMine();
+  }
+
+  function renderMine() {
+    $('mineTitle').textContent = me ? me.channel : 'Мой канал';
+    if (!me) {
+      $('mineList').innerHTML = '<div class="empty">Войди в аккаунт в Настройках ⚙️</div>';
+      return;
+    }
+    const mine = allVideos.filter(v => v.user_id === me.id);
+    $('mineList').innerHTML = mine.length
+      ? mine.map(cardHTML).join('')
+      : '<div class="empty">Ты ещё ничего не загрузил. Нажми +</div>';
+    bindCards($('mineList'), mine);
+  }
+
+  async function loadLives() {
+    const { data } = await db().from('lives').select('*').eq('status', 'live').order('created_at', { ascending: false });
+    const list = data || [];
+    if (!list.length) { $('liveList').innerHTML = ''; return; }
+
+    const ids = [...new Set(list.map(l => l.user_id))];
+    const { data: names } = await db().rpc('get_channel_names', { ids }).catch(() => ({ data: [] }));
+    const nameOf = id => (names || []).find(n => n.id === id)?.channel || 'Канал';
+
+    $('liveList').innerHTML = `
+      <h3 class="sect">🔴 Эфир сейчас</h3>
+      <div class="grid" style="margin-bottom:24px">
+        ${list.map(l => `
+          <div class="card live" data-id="${l.id}">
+            <div class="thumb">LIVE</div>
+            <div class="info">
+              <h3>${esc(l.title || 'Эфир')}</h3>
+              <small>${esc(nameOf(l.user_id))}</small>
+            </div>
+          </div>`).join('')}
+      </div>`;
+
+    $('liveList').querySelectorAll('.card').forEach(el => el.onclick = () => {
+      const l = list.find(x => String(x.id) === el.dataset.id);
+      watchLive(l, nameOf(l.user_id));
+    });
+  }
+
+  // ---------- Поиск каналов ----------
+  let searchTimer = null;
+  let searchSeq = 0;
+
+  $('chSearch').oninput = () => {
+    clearTimeout(searchTimer);
+    const q = $('chSearch').value.trim();
+    if (!q) return showHomeMain();
+    searchTimer = setTimeout(() => runSearch(q), 300);
+  };
+
+  function showHomeMain() {
+    $('homeMain').style.display = 'block';
+    $('searchRes').style.display = 'none';
+    $('searchRes').innerHTML = '';
+  }
+
+  async function runSearch(q) {
+    const seq = ++searchSeq;
+    $('homeMain').style.display = 'none';
+    $('searchRes').style.display = 'block';
+    $('searchRes').innerHTML = '<div class="skeleton" style="height:64px;margin-bottom:8px"></div>';
+
+    const { data, error } = await db().rpc('search_channels', { q });
+    if (seq !== searchSeq) return;
+    if (error) {
+      $('searchRes').innerHTML = `<div class="empty">Ошибка поиска: ${esc(error.message)}</div>`;
+      return;
+    }
+    const list = data || [];
+    if (!list.length) {
+      $('searchRes').innerHTML = `<div class="empty">Каналов по запросу «${esc(q)}» не найдено</div>`;
+      return;
+    }
+    $('searchRes').innerHTML = `<div class="searchHint">Найдено каналов: ${list.length}</div>` +
+      list.map(c => `
+        <div class="chan" data-id="${c.id}" data-name="${esc(c.channel)}">
+          <div class="avw">
+            <div class="av">${esc((c.channel || '?')[0].toUpperCase())}</div>
+            ${c.is_live ? '<span class="liveDot"></span>' : ''}
+          </div>
+          <div class="t">
+            <b>${esc(c.channel)}</b>
+            <small>${c.is_live ? '<span class="liveNote">В эфире</span>' : 'Открыть канал'}</small>
+          </div>
+          ${c.is_live ? `<button class="btn live" data-live="1" data-id="${c.id}" data-name="${esc(c.channel)}">ЭФИР</button>` : ''}
+        </div>`).join('');
+
+    $('searchRes').querySelectorAll('.chan').forEach(el => el.onclick = e => {
+      if (e.target.closest('[data-live]')) return;
+      openChannel(el.dataset.id, el.dataset.name);
+    });
+    $('searchRes').querySelectorAll('[data-live]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      openLiveOf(b.dataset.id, b.dataset.name);
+    });
+  }
+
+  async function openLiveOf(userId, name) {
+    const { data } = await db().from('lives').select('*')
+      .eq('user_id', userId).eq('status', 'live')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    if (!data) return toast('Эфир уже закончился');
+    watchLive(data, name);
+  }
+
+  // ---------- Канал и подписки ----------
+  async function openChannel(userId, name) {
+    const c = db();
+    const [{ count: subs }, { data: mine }, { data: isSub }, { data: liveNow }] = await Promise.all([
+      c.from('subscriptions').select('*', { count: 'exact', head: true }).eq('channel_id', userId),
+      c.from('videos').select('*').eq('user_id', userId).order('created_at', { ascending: false }),
+      me && me.id !== userId
+        ? c.from('subscriptions').select('channel_id').eq('follower_id', me.id).eq('channel_id', userId).maybeSingle()
+        : Promise.resolve({ data: null }),
+      c.from('lives').select('id').eq('user_id', userId).eq('status', 'live').limit(1).maybeSingle()
+    ]);
+
+    const isMe = me && me.id === userId;
+    const subscribed = !!isSub;
+    const isLive = !!liveNow;
+    const btn = isMe ? '' : `<button class="btn ${subscribed ? 'ghost' : ''}" id="subBtn">${subscribed ? 'Вы подписаны' : 'Подписаться'}</button>`;
+    const liveBtn = isLive ? `<button class="btn live" id="chanLive" style="height:40px;padding:0 20px;font-size:13px">🔴 Смотреть эфир</button>` : '';
+
+    $('chanPage').innerHTML = `
+      <div class="chanHead">
+        <div class="avw"><div class="av" style="width:72px;height:72px;font-size:28px">${esc((name || '?')[0].toUpperCase())}</div>${isLive ? '<span class="liveDot" style="width:18px;height:18px"></span>' : ''}</div>
+        <div class="t">
+          <h2>${esc(name)}</h2>
+          <small>${subs || 0} подписчиков · ${(mine || []).length} видео</small>
+          ${isLive ? '<div class="liveNote">В эфире</div>' : ''}
+        </div>
+      </div>
+      <div class="actions">${btn}${liveBtn}</div>
+      <div class="grid" id="chanVideos"></div>`;
+
+    const list = mine || [];
+    $('chanVideos').innerHTML = list.length
+      ? list.map(cardHTML).join('')
+      : '<div class="empty">Видео пока нет</div>';
+    bindCards($('chanVideos'), list);
+
+    const sb2 = $('subBtn');
+    if (sb2) sb2.onclick = () => toggleSub(userId, name, subscribed);
+    const lb = $('chanLive');
+    if (lb) lb.onclick = () => openLiveOf(userId, name);
+
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    $('s-channel').classList.add('active');
+  }
+
+  async function toggleSub(userId, name, wasSubbed) {
+    if (!me) return toast('Войди в аккаунт, чтобы подписаться');
+    const c = db();
+    const res = wasSubbed
+      ? await c.from('subscriptions').delete().eq('follower_id', me.id).eq('channel_id', userId)
+      : await c.from('subscriptions').insert({ follower_id: me.id, channel_id: userId });
+    if (res.error) return toast('Ошибка: ' + res.error.message);
+    toast(wasSubbed ? 'Отписались' : 'Подписались ✅');
+    openChannel(userId, name);
+  }
+
+  async function renderSubs() {
+    if (!me) { $('subsList').innerHTML = '<div class="empty">Войди в аккаунт</div>'; return; }
+    const { data } = await db().from('subscriptions').select('channel_id, created_at').eq('follower_id', me.id).order('created_at', { ascending: false });
+    if (!data || !data.length) { $('subsList').innerHTML = '<div class="empty">Ты ещё ни на кого не подписан</div>'; return; }
+
+    const ids = data.map(d => d.channel_id);
+    const { data: users } = await db().rpc('get_channel_names', { ids }).catch(() => ({ data: [] }));
+    const nameOf = id => (users || []).find(x => x.id === id)?.channel || 'Канал';
+
+    $('subsList').innerHTML = ids.map(id => `
+      <div class="chan" data-id="${id}" data-name="${esc(nameOf(id))}">
+        <div class="av">${esc(nameOf(id)[0]?.toUpperCase() || '?')}</div>
+        <div class="t"><b>${esc(nameOf(id))}</b><small>Открыть канал</small></div>
+      </div>`).join('');
+
+    $('subsList').querySelectorAll('.chan').forEach(el =>
+      el.onclick = () => openChannel(el.dataset.id, el.dataset.name));
+  }
+
+  async function openPlayer(v) {
+    if (!v) return;
+    currentVideo = v;
+    $('vidEnd').style.display = 'none';
+    $('vid').src = v.url;
+    $('pTitle').textContent = v.title;
+    $('pMeta').textContent = `${v.channel || 'Аноним'} · ${fmtDT(v.created_at)}`;
+    $('cText').value = '';
+    $('pChannel').onclick = () => {
+      closeModal('player');
+      openChannel(v.user_id, v.channel || 'Канал');
+    };
+    $('player').classList.add('open');
+    $('vid').play().catch(() => {});
+    refreshLikes();
+    loadComments();
+  }
+
+  $('vid').onended = () => { $('vidEnd').style.display = 'flex'; };
+  $('vidEnd').onclick = () => {
+    $('vidEnd').style.display = 'none';
+    $('vid').currentTime = 0;
+    $('vid').play().catch(() => {});
+  };
+
+  async function refreshLikes() {
+    if (!currentVideo) return;
+    const id = currentVideo.id;
+    const c = db();
+    const { count } = await c.from('likes').select('*', { count: 'exact', head: true }).eq('video_id', id);
+    let liked = false;
+    if (me) {
+      const { data } = await c.from('likes').select('video_id').eq('video_id', id).eq('user_id', me.id).maybeSingle();
+      liked = !!data;
+    }
+    $('likeBtn').classList.toggle('on', liked);
+    $('likeBtn').textContent = `${liked ? '❤️' : '🤍'} ${count || 0}`;
+  }
+
+  $('likeBtn').onclick = async () => {
+    if (!me) return toast('Войди в аккаунт, чтобы лайкать');
+    const id = currentVideo.id;
+    const liked = $('likeBtn').classList.contains('on');
+    const c = db();
+    const res = liked
+      ? await c.from('likes').delete().eq('video_id', id).eq('user_id', me.id)
+      : await c.from('likes').insert({ video_id: id, user_id: me.id });
+    if (res.error) return toast('Ошибка: ' + res.error.message);
+    refreshLikes();
+  };
+
+  async function loadComments() {
+    if (!currentVideo) return;
+    const { data } = await db().from('comments').select('*')
+      .eq('video_id', currentVideo.id).order('created_at', { ascending: false }).limit(100);
+    $('comments').innerHTML = data && data.length
+      ? data.map(c => `<div class="comment"><b>${esc(c.author)}</b><p>${esc(c.body)}</p></div>`).join('')
+      : '<div style="color:var(--on-surface-variant);padding:16px 0;text-align:center">Комментариев пока нет</div>';
+  }
+
+  $('cSend').onclick = async () => {
+    if (!me) return toast('Войди в аккаунт, чтобы комментировать');
+    const body = $('cText').value.trim();
+    if (!body) return;
+    const { error } = await db().from('comments').insert({
+      video_id: currentVideo.id, user_id: me.id, author: me.channel, body
+    });
+    if (error) return toast('Не отправлено: ' + error.message);
+    $('cText').value = '';
+    loadComments();
+  };
+
+  async function loadNotifs() {
+    if (!me) {
+      $('notifList').innerHTML = '<div class="empty">Войди в аккаунт, чтобы видеть уведомления</div>';
+      return [];
+    }
+    const { data } = await db().from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
+    const list = data || [];
+    $('notifList').innerHTML = list.length
+      ? list.map(n => `
+          <div class="noti ${n.read ? '' : 'unread'}">
+            <div>${esc(n.text)}</div>
+            <small>${fmtDT(n.created_at)}</small>
+          </div>`).join('')
+      : '<div class="empty">Уведомлений пока нет</div>';
+    return list;
+  }
+
+  async function openNotifs() {
+    const list = await loadNotifs();
+    if (me && list.some(n => !n.read)) {
+      await db().from('notifications').update({ read: true }).eq('read', false);
+    }
+    refreshBadge();
+  }
+
+  async function refreshBadge() {
+    if (!me) { $('badge').style.display = 'none'; return; }
+    const { count } = await db().from('notifications').select('*', { count: 'exact', head: true }).eq('read', false);
+    $('badge').textContent = count > 9 ? '9+' : count;
+    $('badge').style.display = count ? 'block' : 'none';
+  }
+
+  function subscribeNotifs() {
+    if (notifChannel && notifClient) notifClient.removeChannel(notifChannel);
+    notifChannel = null;
+    if (!me) return;
+    notifClient = db();
+    notifChannel = notifClient.channel('notifs-' + me.id)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'notifications', filter: 'user_id=eq.' + me.id
+      }, payload => {
+        toast('🔔 ' + payload.new.text);
+        refreshBadge();
+        if ($('s-notifs').classList.contains('active')) loadNotifs();
+      })
+      .subscribe();
+  }
+
+  async function loadAdmin() {
+    if (!isDev()) { $('adminList').innerHTML = '<div class="empty">Доступно только разработчику</div>'; return; }
+    const { data, error } = await db().rpc('admin_list_users');
+    if (error) { $('adminList').innerHTML = `<div class="empty">${esc(error.message)}</div>`; return; }
+    $('adminList').innerHTML = (data && data.length) ? data.map(u => `
+      <div class="dev">
+        <b>${esc(u.channel)} <small style="display:inline">(${esc(u.login)})</small>
+          ${u.is_dev ? '<span class="tag">dev</span>' : ''}
+          ${u.is_banned ? '<span class="tag">бан</span>' : ''}
+          ${u.is_muted ? '<span class="tag">мут</span>' : ''}</b>
+        <small>Видео: ${u.videos} · Регистрация: ${fmtDate(u.created_at)}</small>
+        ${u.is_dev ? '' : `<div class="actions">
+          <button class="btn tonal" data-act="mute" data-id="${u.id}" data-on="${!u.is_muted}">${u.is_muted ? 'Снять мут' : 'Мут'}</button>
+          <button class="btn tonal" data-act="ban" data-id="${u.id}" data-on="${!u.is_banned}">${u.is_banned ? 'Разбанить' : 'Бан'}</button>
+          <button class="btn danger" data-act="del" data-id="${u.id}">Удалить</button>
+        </div>`}
+      </div>`).join('') : '<div class="empty">Аккаунтов нет</div>';
+  }
+
+  $('adminList').onclick = async e => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    const id = b.dataset.id, on = b.dataset.on === 'true';
+    let r;
+    if (b.dataset.act === 'mute') r = await db().rpc('admin_set_mute', { target: id, on_: on });
+    if (b.dataset.act === 'ban') r = await db().rpc('admin_set_ban', { target: id, on_: on });
+    if (b.dataset.act === 'del') {
+      if (!confirm('Удалить аккаунт и все его видео? Это необратимо.')) return;
+      r = await db().rpc('admin_delete_user', { target: id });
+    }
+    if (r.error) return toast('Ошибка: ' + r.error.message);
+    toast('Готово ✅');
+    loadAdmin();
+  };
+
+  async function loadLiveChat(liveId, listEl) {
+    const { data } = await db().from('live_comments').select('*')
+      .eq('live_id', liveId).order('created_at', { ascending: true }).limit(200);
+    listEl.innerHTML = (data && data.length)
+      ? data.map(c => `<div class="comment"><b>${esc(c.author)}</b><p>${esc(c.body)}</p></div>`).join('')
+      : '<div class="meta" style="padding:8px 0">Комментариев пока нет</div>';
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  function subLiveChat(liveId, listEl) {
+    unsubLiveChat();
+    const c = db();
+    chatSub = c.channel('lc-' + liveId)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: 'public', table: 'live_comments', filter: 'live_id=eq.' + liveId
+      }, () => loadLiveChat(liveId, listEl))
+      .subscribe();
+  }
+
+  function unsubLiveChat() {
+    if (chatSub) { db().removeChannel(chatSub); chatSub = null; }
+  }
+
+  async function sendLiveChat(liveId, inputEl) {
+    if (!me) return toast('Войди в аккаунт');
+    const body = inputEl.value.trim();
+    if (!body) return;
+    const { error } = await db().from('live_comments').insert({
+      live_id: liveId, user_id: me.id, author: me.channel, body
+    });
+    if (error) return toast('Не отправлено: ' + error.message);
+    inputEl.value = '';
+  }
+
+  $('hostChatSend').onclick = () => liveState && sendLiveChat(liveState.id, $('hostChatIn'));
+  $('hostChatIn').onkeydown = e => { if (e.key === 'Enter' && liveState) sendLiveChat(liveState.id, $('hostChatIn')); };
+  $('viewChatSend').onclick = () => viewer && sendLiveChat(viewer.liveId, $('viewChatIn'));
+  $('viewChatIn').onkeydown = e => { if (e.key === 'Enter' && viewer) sendLiveChat(viewer.liveId, $('viewChatIn')); };
+
+  $('optVideo').onclick = () => {
+    closeModal('chooser');
+    if (!me) { toast('Сначала войди в аккаунт'); return showTab('settings'); }
+    $('uploader').classList.add('open');
+  };
+
+  $('optLive').onclick = () => {
+    closeModal('chooser');
+    if (!me) { toast('Сначала войди в аккаунт'); return showTab('settings'); }
+    $('liveStart').classList.add('open');
+  };
+
+  function updateLiveSrcUI() {
+    const isVideo = $('lvSrc').value === 'video';
+    $('lvCamRow').style.display = isVideo ? 'none' : 'block';
+    $('lvFileRow').style.display = isVideo ? 'block' : 'none';
+  }
+  $('lvSrc').onchange = updateLiveSrcUI;
+  $('lvDrop').onclick = () => $('lvFile').click();
+  $('lvFile').onchange = () => {
+    const f = $('lvFile').files[0];
+    $('lvFname').textContent = f ? f.name : '';
+    if (f && !$('lvTitleIn').value) $('lvTitleIn').value = f.name.replace(/\.[^.]+$/, '');
+  };
+
+  async function streamFromFile(file) {
+    if (gobjUrl) URL.revokeObjectURL(gobjUrl);
+    gobjUrl = URL.createObjectURL(file);
+    gvid.src = gobjUrl;
+    gvid.muted = false;
+    await new Promise((res, rej) => {
+      gvid.onloadeddata = res;
+      gvid.onerror = () => rej(new Error('не удалось открыть видео'));
+    });
+    gvid.onended = onVideoEnded;
+    await gvid.play();
+    const cap = gvid.captureStream ? gvid.captureStream() : (gvid.mozCaptureStream && gvid.mozCaptureStream());
+    if (!cap) throw new Error('этот браузер не умеет передавать видео из файла');
+    return cap;
+  }
+
+  function stopGvid() {
+    gvid.pause();
+  }
+
+  function applyFlags(stream, cam, mic, src) {
+    stream.getVideoTracks().forEach(t => t.enabled = src === 'video' ? true : cam);
+    stream.getAudioTracks().forEach(t => t.enabled = mic);
+  }
+
+  $('lvGo').onclick = async () => {
+    if (!me) return toast('Войди в аккаунт');
+    if (liveState) return toast('Эфир уже идёт');
+    const title = $('lvTitleIn').value.trim() || me.channel;
+    const src = $('lvSrc').value;
+    const wantCam = $('lvCam').checked;
+    const wantMic = $('lvMic').checked;
+
+    let stream;
+    try {
+      if (src === 'video') {
+        const f = $('lvFile').files[0];
+        if (!f) return toast('Сначала выбери видео из галереи');
+        stream = await streamFromFile(f);
+      } else {
+        if (!wantCam && !wantMic) return toast('Включи камеру или микрофон');
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      }
+    } catch (e) {
+      return toast('Ошибка: ' + e.message);
+    }
+    applyFlags(stream, wantCam, wantMic, src);
+
+    const { data, error } = await db().from('lives')
+      .insert({ user_id: me.id, title, status: 'live' }).select().single();
+    if (error) {
+      stream.getTracks().forEach(t => t.stop());
+      stopGvid();
+      return toast('Ошибка: ' + error.message);
+    }
+
+    liveState = { id: data.id, title, stream, src, pcs: {}, cam: wantCam, mic: wantMic, blackout: false, ch: null };
+    liveState.ch = liveChannel(data.id, null, onHostSignal);
+
+    $('hostVid').srcObject = stream;
+    $('lvHostTitle').textContent = title;
+    $('hostChat').innerHTML = '';
+    subLiveChat(data.id, $('hostChat'));
+    loadLiveChat(data.id, $('hostChat'));
+    updateHostButtons();
+    closeModal('liveStart');
+    $('liveHost').classList.add('open');
+    loadLives();
+  };
+
+  function updateHostButtons() {
+    const isCam = liveState.src === 'cam';
+    $('hCam').style.display = '';
+    $('hCam').textContent = isCam
+      ? (liveState.cam ? '📷 Камера: вкл' : '📷 Камера: выкл')
+      : '📷 Вернуть камеру';
+    $('hVid').textContent = liveState.src === 'video' ? '🎬 Другое видео' : '🎬 Видео';
+    $('hPause').style.display = liveState.src === 'video' ? '' : 'none';
+    $('hPause').textContent = gvid.paused ? '▶ Играть' : '⏯ Пауза';
+    $('hMic').textContent = liveState.mic ? '🎙 Микрофон: вкл' : '🎙 Микрофон: выкл';
+  }
+
+  async function switchSource(to) {
+    if (!liveState || liveState.src === to) return;
+    let s;
+    try {
+      if (to === 'video') {
+        const f = $('hostFile').files[0];
+        if (!f) return toast('Выбери видео из галереи');
+        s = await streamFromFile(f);
+      } else {
+        stopGvid();
+        s = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      }
+    } catch (e) {
+      return toast('Ошибка: ' + e.message);
+    }
+    liveState.stream.getTracks().forEach(t => t.stop());
+    liveState.stream = s;
+    liveState.src = to;
+    applyFlags(s, liveState.cam, liveState.mic, to);
+    $('hostVid').srcObject = s;
+    replaceAllTracks();
+    setBlackout(false);
+    updateHostButtons();
+  }
+
+  $('hCam').onclick = () => {
+    if (!liveState) return;
+    if (liveState.src === 'cam') {
+      liveState.cam = !liveState.cam;
+      liveState.stream.getVideoTracks().forEach(t => t.enabled = liveState.cam);
+      updateHostButtons();
+    } else {
+      switchSource('cam');
+    }
+  };
+
+  $('hVid').onclick = () => {
+    if (!liveState) return;
+    $('hostFile').click();
+  };
+  $('hostFile').onchange = () => {
+    if (!liveState || !$('hostFile').files[0]) return;
+    switchSource('video');
+  };
+
+  $('hPause').onclick = () => {
+    if (!liveState || liveState.src !== 'video') return;
+    gvid.paused ? gvid.play().catch(() => {}) : gvid.pause();
+    updateHostButtons();
+  };
+
+  $('hMic').onclick = () => {
+    if (!liveState) return;
+    liveState.mic = !liveState.mic;
+    liveState.stream.getAudioTracks().forEach(t => t.enabled = liveState.mic);
+    updateHostButtons();
+  };
+
+  function onVideoEnded() {
+    if (liveState && liveState.src === 'video') {
+      setBlackout(true);
+      toast('Видео закончилось: у зрителей чёрный экран');
+    }
+  }
+
+  function setBlackout(on) {
+    if (!liveState) return;
+    liveState.blackout = on;
+    hostSend({ to: '*', from: 'host', type: 'blackout', on });
+  }
+
+  function replaceAllTracks() {
+    const vt = liveState.stream.getVideoTracks()[0] || null;
+    const at = liveState.stream.getAudioTracks()[0] || null;
+    Object.values(liveState.pcs).forEach(pc => {
+      pc.getTransceivers().forEach(tr => {
+        const kind = tr.receiver.track.kind;
+        tr.sender.replaceTrack(kind === 'video' ? vt : at).catch(() => {});
+      });
+    });
+  }
+
+  function liveChannel(liveId, onReady, onSignal) {
+    const ch = db().channel('live-' + liveId, { config: { broadcast: { self: false } } });
+    ch.on('broadcast', { event: 'signal' }, ({ payload }) => onSignal(payload));
+    ch.subscribe(status => { if (status === 'SUBSCRIBED' && onReady) onReady(); });
+    return ch;
+  }
+
+  function hostSend(payload) {
+    return liveState?.ch.send({ type: 'broadcast', event: 'signal', payload });
+  }
+
+  function onHostSignal(p) {
+    if (!liveState || p.to !== 'host') return;
+    if (p.type === 'join') return makeOffer(p.from);
+    const pc = liveState.pcs[p.from];
+    if (!pc) return;
+    if (p.type === 'answer') pc.setRemoteDescription(p.data).catch(() => {});
+    if (p.type === 'ice' && p.data) pc.addIceCandidate(p.data).catch(() => {});
+  }
+
+  async function makeOffer(viewerId) {
+    if (liveState.pcs[viewerId]) liveState.pcs[viewerId].close();
+    const pc = new RTCPeerConnection(ICE);
+    liveState.pcs[viewerId] = pc;
+    liveState.stream.getTracks().forEach(t => pc.addTrack(t, liveState.stream));
+    pc.onicecandidate = e => e.candidate && hostSend({ to: viewerId, from: 'host', type: 'ice', data: e.candidate });
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    hostSend({ to: viewerId, from: 'host', type: 'offer', data: pc.localDescription });
+    if (liveState.blackout) hostSend({ to: '*', from: 'host', type: 'blackout', on: true });
+  }
+
+  $('endLive').onclick = async () => {
+    if (!liveState) return;
+    if (!confirm('Завершить эфир?')) return;
+    const s = liveState;
+    liveState = null;
+    try {
+      await s.ch.send({ type: 'broadcast', event: 'signal', payload: { to: '*', from: 'host', type: 'end' } });
+    } catch (e) {}
+    Object.values(s.pcs).forEach(pc => pc.close());
+    s.stream.getTracks().forEach(t => t.stop());
+    stopGvid();
+    if (gobjUrl) { URL.revokeObjectURL(gobjUrl); gobjUrl = null; }
+    unsubLiveChat();
+    db().removeChannel(s.ch);
+    await db().from('lives').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', s.id);
+    $('hostVid').srcObject = null;
+    $('liveHost').classList.remove('open');
+    toast('Эфир завершён');
+    loadLives();
+  };
+
+  async function watchLive(l, channelName) {
+    if (!l) return;
+    closeViewer();
+    const myId = crypto.randomUUID();
+    viewer = { id: myId, liveId: l.id, pc: null, ch: null };
+
+    $('lvName').textContent = channelName || 'Эфир';
+    $('lvTitle').textContent = l.title || 'Эфир';
+    $('lvRemote').srcObject = null;
+    $('lvRemote').style.visibility = 'visible';
+    $('lvEnded').style.display = 'none';
+    $('viewChat').innerHTML = '';
+    $('liveView').classList.add('open');
+
+    loadLiveChat(l.id, $('viewChat'));
+    subLiveChat(l.id, $('viewChat'));
+
+    const pc = new RTCPeerConnection(ICE);
+    viewer.pc = pc;
+    pc.ontrack = e => {
+      $('lvRemote').srcObject = e.streams[0];
+      $('lvRemote').play().catch(() => {});
+    };
+    pc.onicecandidate = e => e.candidate && vsend({ to: 'host', from: myId, type: 'ice', data: e.candidate });
+
+    viewer.ch = liveChannel(l.id, () => vsend({ to: 'host', from: myId, type: 'join' }), onViewerSignal);
+  }
+
+  function vsend(payload) {
+    return viewer?.ch.send({ type: 'broadcast', event: 'signal', payload });
+  }
+
+  async function onViewerSignal(p) {
+    if (!viewer) return;
+    if (p.to === '*' && p.type === 'end') return endedView();
+    if (p.to === '*' && p.type === 'blackout') {
+      $('lvEnded').style.display = p.on ? 'flex' : 'none';
+      return;
+    }
+    if (p.to !== viewer.id) return;
+    if (p.type === 'offer') {
+      await viewer.pc.setRemoteDescription(p.data);
+      const answer = await viewer.pc.createAnswer();
+      await viewer.pc.setLocalDescription(answer);
+      vsend({ to: 'host', from: viewer.id, type: 'answer', data: viewer.pc.localDescription });
+    }
+    if (p.type === 'ice' && p.data) viewer.pc.addIceCandidate(p.data).catch(() => {});
+  }
+
+  function endedView() {
+    $('lvRemote').srcObject = null;
+    $('lvEnded').style.display = 'flex';
+    $('lvEnded').querySelector('span').textContent = 'Эфир завершён';
+    if (viewer) {
+      viewer.pc?.close();
+      if (viewer.ch) db().removeChannel(viewer.ch);
+      viewer = null;
+    }
+    unsubLiveChat();
+  }
+
+  function closeViewer() {
+    unsubLiveChat();
+    if (!viewer) return;
+    viewer.pc?.close();
+    if (viewer.ch) db().removeChannel(viewer.ch);
+    viewer = null;
+    $('lvEnded').querySelector('span').textContent = 'Трансляция приостановлена';
+  }
+
+  const fileInput = $('file');
+  $('drop').onclick = () => fileInput.click();
+  fileInput.onchange = () => {
+    const f = fileInput.files[0];
+    $('fname').textContent = f ? f.name : '';
+    if (f && !$('title').value) $('title').value = f.name.replace(/\.[^.]+$/, '');
+  };
+
+  $('upload').onclick = async () => {
+    const file = fileInput.files[0];
+    const title = $('title').value.trim() || 'Без названия';
+    if (!me) return toast('Сначала войди в аккаунт');
+    if (!file) return toast('Сначала выбери видео');
+    if (!file.type.startsWith('video/')) return toast('Это не видео');
+
+    const btn = $('upload');
+    btn.disabled = true;
+    btn.textContent = 'Загружаем...';
+    $('bar').style.display = 'block';
+
+    const c = db();
+    const path = `${me.id}/${Date.now()}_${file.name.replace(/[^\w.\-]/g, '_')}`;
+    const { error: upErr } = await c.storage.from('videos').upload(path, file);
+
+    if (upErr) {
+      toast('Ошибка: ' + upErr.message);
+    } else {
+      const url = c.storage.from('videos').getPublicUrl(path).data.publicUrl;
+      const { error: dbErr } = await c.from('videos').insert({
+        title, url, channel: me.channel, user_id: me.id
+      });
+      if (dbErr) toast('Ошибка базы: ' + dbErr.message);
+      else {
+        toast('Видео опубликовано 🎉');
+        closeModal('uploader');
+        $('title').value = '';
+        $('fname').textContent = '';
+        fileInput.value = '';
+        loadVideos();
+      }
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Опубликовать';
+    $('bar').style.display = 'none';
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') ['player', 'uploader', 'chooser', 'authModal', 'liveStart', 'liveView'].forEach(closeModal);
+  });
+
+  async function init() {
+    if (activeSlot && !accounts.some(a => a.slot === activeSlot)) activeSlot = null;
+    await loadMe();
+    await touchDevice();
+    if (me) await db().from('lives').update({ status: 'ended', ended_at: new Date().toISOString() })
+      .eq('user_id', me.id).eq('status', 'live');
+    subscribeNotifs();
+    await loadVideos();
+    await loadLives();
+    renderAccounts();
+    updateProfileUI();
+    refreshBadge();
+    renderDevices();
+    updateLiveSrcUI();
+    setInterval(() => {
+      if ($('s-home').classList.contains('active') && !$('chSearch').value.trim()) loadLives();
+    }, 15000);
+  }
+  init();
+</script>
+</body>
+</html>
